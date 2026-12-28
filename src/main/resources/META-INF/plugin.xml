@@ -1,0 +1,57 @@
+<idea-plugin>
+    <id>zip.sadan.direnv</id>
+    <name>direnv</name>
+    <vendor url="https://github.com/sadan4/direnv-intellij">sadan4</vendor>
+    <description><![CDATA[
+        <p>Loads the environment <a href="https://direnv.net/">direnv</a> provides for a project and passes it to
+        terminals, run configurations and external tools.</p>
+        <ul>
+            <li>Asks before loading an <code>.envrc</code> that has not been allowed yet</li>
+            <li>Reloads when files watched by direnv change</li>
+            <li>Shows the state of the environment in the status bar</li>
+        </ul>
+        <p>Requires direnv to be installed. A port of the
+        <a href="https://github.com/direnv/direnv-vscode">direnv extension for Visual Studio Code</a>.</p>
+    ]]></description>
+    <resource-bundle>messages.DirenvBundle</resource-bundle>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="direnv-terminal.xml">org.jetbrains.plugins.terminal</depends>
+    <depends optional="true" config-file="direnv-java.xml">com.intellij.java</depends>
+    <depends optional="true" config-file="direnv-gradle.xml">com.intellij.gradle</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="zip.sadan.direnv.DirenvProjectActivity"/>
+        <notificationGroup id="direnv" displayType="BALLOON" bundle="messages.DirenvBundle" key="notification.group"/>
+        <notificationGroup id="direnv.blocked" displayType="STICKY_BALLOON" bundle="messages.DirenvBundle"
+                           key="notification.group"/>
+        <editorNotificationProvider implementation="zip.sadan.direnv.ui.DirenvEditorNotificationProvider"/>
+        <statusBarWidgetFactory id="zip.sadan.direnv" order="last"
+                                implementation="zip.sadan.direnv.ui.DirenvStatusBarWidgetFactory"/>
+        <applicationConfigurable parentId="tools" id="zip.sadan.direnv" bundle="messages.DirenvBundle"
+                                 key="settings.name" instance="zip.sadan.direnv.ui.DirenvConfigurable"/>
+        <toolsCustomizer implementation="zip.sadan.direnv.integration.DirenvToolsCustomizer"/>
+    </extensions>
+
+    <applicationListeners>
+        <listener topic="com.intellij.ide.trustedProjects.TrustedProjectsListener"
+                  class="zip.sadan.direnv.DirenvTrustListener"/>
+    </applicationListeners>
+
+    <actions>
+        <group id="zip.sadan.direnv.Menu" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action id="zip.sadan.direnv.Open" class="zip.sadan.direnv.actions.OpenEnvrcAction"/>
+            <action id="zip.sadan.direnv.Create" class="zip.sadan.direnv.actions.CreateEnvrcAction"/>
+            <separator/>
+            <action id="zip.sadan.direnv.Allow" class="zip.sadan.direnv.actions.AllowAction"/>
+            <action id="zip.sadan.direnv.Block" class="zip.sadan.direnv.actions.BlockAction"/>
+            <separator/>
+            <action id="zip.sadan.direnv.Reload" class="zip.sadan.direnv.actions.ReloadAction"/>
+            <action id="zip.sadan.direnv.Reset" class="zip.sadan.direnv.actions.ResetAction"/>
+            <action id="zip.sadan.direnv.Load" class="zip.sadan.direnv.actions.LoadEnvrcAction">
+                <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            </action>
+        </group>
+    </actions>
+</idea-plugin>

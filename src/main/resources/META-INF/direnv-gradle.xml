@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="org.jetbrains.plugins.gradle">
+        <executionHelperExtension implementation="zip.sadan.direnv.integration.DirenvGradleExtension"/>
+    </extensions>
+</idea-plugin>
