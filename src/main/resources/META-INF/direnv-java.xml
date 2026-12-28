@@ -1,5 +1,5 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
-        <runConfigurationExtension implementation="io.github.sadan4.direnv.integration.DirenvRunConfigurationExtension"/>
+        <runConfigurationExtension implementation="zip.sadan.direnv.integration.DirenvRunConfigurationExtension"/>
     </extensions>
 </idea-plugin>

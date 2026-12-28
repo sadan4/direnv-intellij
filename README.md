@@ -60,4 +60,8 @@ Settings are in **Settings | Tools | direnv**.
 
 ## Acknowledgements
 
-Based on [direnv-vscode] by Martin Kühl and contributors. See [NOTICE](NOTICE).
+Based on [direnv-vscode] by Martin Kühl and contributors.
+
+## License
+
+[0BSD](LICENSE), the same as direnv-vscode.
