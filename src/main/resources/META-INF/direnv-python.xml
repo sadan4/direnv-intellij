@@ -1,0 +1,6 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="Pythonid">
+        <pythonCommandLineTargetEnvironmentProvider implementation="zip.sadan.direnv.integration.DirenvPythonEnvironmentProvider"/>
+        <pythonCommandLineEnvironmentProvider implementation="zip.sadan.direnv.integration.DirenvPythonDebuggerEnvironmentProvider"/>
+    </extensions>
+</idea-plugin>

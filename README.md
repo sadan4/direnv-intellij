@@ -23,6 +23,9 @@ The environment reaches:
 
 - new terminal tabs
 - run configurations that start a JVM, such as applications and tests
+- Python run configurations, tests and consoles
+- Node.js and npm run configurations
+- Go run configurations and tests, including the build
 - Gradle sync and tasks
 - External Tools
 
@@ -48,7 +51,13 @@ Settings are in **Settings | Tools | direnv**.
 
 - Open terminals keep the environment they started with.
 - When direnv *unsets* a variable, it is set to empty in the terminal instead.
-- Other kinds of run configurations, such as Python, Node.js and Go, don't get the environment yet.
+  The same goes for programs that PyCharm 2026.3 and later debug with debugpy.
+- If the Python interpreter is a virtual environment, the IDE sets the `PATH` itself when it runs a program.
+  Directories direnv adds to the `PATH` are missing then. Other variables are not affected.
+- Go run configurations use the `GOROOT` of the SDK selected in the IDE, not the one from direnv.
+- Jest, Vitest, Mocha, Karma and Node.js test runner configurations don't get the environment, because
+  the IDE has no extension point for them. Running the tests with an npm script works.
+- Other kinds of run configurations don't get the environment.
 - Processes in WSL, containers and remote development hosts are not supported.
 
 ## Development
