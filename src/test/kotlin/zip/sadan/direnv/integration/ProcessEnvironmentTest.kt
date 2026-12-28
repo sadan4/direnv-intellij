@@ -37,5 +37,15 @@ class ProcessEnvironmentTest {
         assertEquals("src", replaceInheritedPath(paths("src", "a"), "a", null))
     }
 
+    @Test
+    fun `replaces the inherited PATH behind the toolchain`() {
+        fun path(current: String?, direnv: String?) = EnvironmentChanges(mapOf("PATH" to direnv))
+            .applyToPath(if (current == null) emptyMap() else mapOf("PATH" to current), parent)["PATH"]
+        assertEquals(paths("toolchain", "new", "/bin"), path(paths("toolchain", "/bin"), paths("new", "/bin")))
+        assertEquals("/configured", path("/configured", paths("new", "/bin")))
+        assertEquals("/bin", path("/bin", null))
+        assertEquals(null, path(null, "new"))
+    }
+
     private fun paths(vararg entries: String) = entries.joinToString(File.pathSeparator)
 }

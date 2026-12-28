@@ -22,6 +22,7 @@
     <depends optional="true" config-file="direnv-python.xml">PythonCore</depends>
     <depends optional="true" config-file="direnv-javascript.xml">JavaScript</depends>
     <depends optional="true" config-file="direnv-go.xml">org.jetbrains.plugins.go</depends>
+    <depends optional="true" config-file="direnv-rust.xml">com.jetbrains.rust</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="zip.sadan.direnv.DirenvProjectActivity"/>

@@ -5,6 +5,8 @@ import com.intellij.execution.configurations.GeneralCommandLine.ParentEnvironmen
 import zip.sadan.direnv.EnvironmentChanges
 import java.io.File
 
+private const val PATH = "PATH"
+
 /** The environment settings of a process: its own variables, and whether it also gets those of the IDE. */
 internal data class ProcessEnvironment(val variables: Map<String, String>, val passParent: Boolean)
 
@@ -29,6 +31,22 @@ internal fun EnvironmentChanges.mergeInto(commandLine: GeneralCommandLine) {
     val merged = merge(ProcessEnvironment(commandLine.environment, passParent), commandLine.parentEnvironment)
     commandLine.environment.putAll(merged.variables)
     if (!merged.passParent) commandLine.withParentEnvironmentType(ParentEnvironmentType.NONE)
+}
+
+/**
+ * Uses direnv's `PATH` where the IDE put directories in front of the inherited one, like that of the Rust toolchain.
+ *
+ * A `PATH` that doesn't build on the inherited one stays as it is.
+ */
+internal fun EnvironmentChanges.applyToPath(
+    variables: Map<String, String>,
+    parent: Map<String, String>,
+): Map<String, String> {
+    val inherited = parent[PATH]
+    val current = variables[PATH]
+    val direnv = this.variables[PATH]
+    if (inherited.isNullOrEmpty() || current == null || direnv == null || !current.endsWith(inherited)) return variables
+    return variables + (PATH to current.removeSuffix(inherited) + direnv)
 }
 
 /**
