@@ -13,6 +13,13 @@ This is a port of the [direnv extension for Visual Studio Code][direnv-vscode].
 - [direnv](https://direnv.net/docs/installation.html)
 - A JetBrains IDE, version 2025.3 or later
 
+## Nightly builds
+
+The [nightly release] has a build of the latest changes on `main`. Download its `.zip` file and select it
+in **Settings | Plugins | ⚙ | Install Plugin from Disk**. Nightly builds don't update themselves.
+
+[nightly release]: https://github.com/sadan4/direnv-intellij/releases/tag/nightly
+
 ## Features
 
 The plugin loads the `.envrc` for the project root when a project opens, and again when a file direnv watches changes.
