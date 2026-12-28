@@ -19,6 +19,9 @@
     <depends optional="true" config-file="direnv-terminal.xml">org.jetbrains.plugins.terminal</depends>
     <depends optional="true" config-file="direnv-java.xml">com.intellij.java</depends>
     <depends optional="true" config-file="direnv-gradle.xml">com.intellij.gradle</depends>
+    <depends optional="true" config-file="direnv-python.xml">PythonCore</depends>
+    <depends optional="true" config-file="direnv-javascript.xml">JavaScript</depends>
+    <depends optional="true" config-file="direnv-go.xml">org.jetbrains.plugins.go</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <postStartupActivity implementation="zip.sadan.direnv.DirenvProjectActivity"/>

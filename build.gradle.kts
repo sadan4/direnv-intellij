@@ -25,6 +25,10 @@ dependencies {
         bundledPlugin("com.intellij.java")
         bundledPlugin("com.intellij.gradle")
         bundledPlugin("org.jetbrains.plugins.terminal")
+        bundledPlugin("JavaScript")
+        bundledPlugin("NodeJS")
+        plugin("PythonCore", "253.28294.334")
+        plugin("org.jetbrains.plugins.go", "253.28294.251")
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()
     }
@@ -52,6 +56,11 @@ intellijPlatform {
         ides {
             create(IntelliJPlatformType.IntellijIdea, "2025.3")
             create(IntelliJPlatformType.IntellijIdea, "2026.3")
+            // these bundle the Python and Go plugins
+            create(IntelliJPlatformType.PyCharm, "2025.3")
+            create(IntelliJPlatformType.PyCharm, "2026.3")
+            // not GoLand 2025.3: the verifier wrongly assumes that it has the Java plugin
+            create(IntelliJPlatformType.GoLand, "2026.3")
         }
     }
 }

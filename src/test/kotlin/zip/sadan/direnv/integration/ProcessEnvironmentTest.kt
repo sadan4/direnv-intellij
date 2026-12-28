@@ -3,6 +3,7 @@ package zip.sadan.direnv.integration
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import zip.sadan.direnv.EnvironmentChanges
+import java.io.File
 
 class ProcessEnvironmentTest {
     private val parent = mapOf("PATH" to "/bin", "GONE" to "1")
@@ -27,4 +28,14 @@ class ProcessEnvironmentTest {
             .merge(ProcessEnvironment(emptyMap(), false), parent)
         assertEquals(ProcessEnvironment(mapOf("A" to "1"), false), merged)
     }
+
+    @Test
+    fun `keeps what the IDE added to a path`() {
+        assertEquals(paths("venv", "new", "a", "b"), replaceInheritedPath(paths("venv", "a", "b"), paths("a", "b"), paths("new", "a", "b")))
+        assertEquals(paths("new", "a", "tools"), replaceInheritedPath(paths("a", "tools"), "a", paths("new", "a")))
+        assertEquals(paths("src", "new"), replaceInheritedPath("src", null, "new"))
+        assertEquals("src", replaceInheritedPath(paths("src", "a"), "a", null))
+    }
+
+    private fun paths(vararg entries: String) = entries.joinToString(File.pathSeparator)
 }

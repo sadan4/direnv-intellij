@@ -5,42 +5,17 @@ import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.configurations.GeneralCommandLine.ParentEnvironmentType
 import com.intellij.execution.configurations.JavaParameters
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
-import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.platform.eel.provider.LocalEelDescriptor
-import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import zip.sadan.direnv.integration.DirenvRunConfigurationExtension
 import zip.sadan.direnv.integration.DirenvTerminalCustomizer
 import zip.sadan.direnv.integration.DirenvToolsCustomizer
 import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
-class DirenvServiceTest : HeavyPlatformTestCase() {
-    private val service get() = DirenvService.getInstance(project)
-    private val root get() = Path.of(project.basePath!!)
-    private val envrc get() = root.resolve(".envrc")
-
-    override fun setUp() {
-        super.setUp()
-        TestDirenv.assumeInstalled()
-        root.createDirectories()
-        val data = FileUtil.createTempDirectory("direnv", null).toPath().toRealPath()
-        DirenvSettings.getInstance().state.extraEnvironment = TestDirenv.isolatedEnvironment(data).toMutableMap()
-    }
-
-    override fun tearDown() {
-        try {
-            DirenvSettings.getInstance().loadState(DirenvSettings.Options())
-        } catch (e: Throwable) {
-            addSuppressedException(e)
-        } finally {
-            super.tearDown()
-        }
-    }
-
+class DirenvServiceTest : DirenvTestCase() {
     fun `test loads only after the user allows it`() {
         envrc.writeText("export VARIABLE=value\n")
         service.reload()
@@ -141,12 +116,6 @@ class DirenvServiceTest : HeavyPlatformTestCase() {
         waitFor { (service.status.value as? DirenvState.Failed)?.message.orEmpty().contains("/missing/direnv") }
     }
 
-    private fun load(text: String) {
-        envrc.writeText(text)
-        service.allow(envrc)
-        await<DirenvState.Loaded>()
-    }
-
     private fun terminalEnvironment(): Map<String, String> {
         val environment = hashMapOf("HOME" to "/home/user")
         DirenvTerminalCustomizer().customizeCommandAndEnvironment(
@@ -159,12 +128,4 @@ class DirenvServiceTest : HeavyPlatformTestCase() {
         .withEnvironment(env)
         .withParentEnvironmentType(if (isPassParentEnvs) ParentEnvironmentType.CONSOLE else ParentEnvironmentType.NONE)
         .effectiveEnvironment
-
-    private inline fun <reified T : DirenvState> await(): T {
-        waitFor { service.status.value is T }
-        return service.status.value as T
-    }
-
-    private fun waitFor(condition: () -> Boolean) =
-        PlatformTestUtil.waitWithEventsDispatching({ "State is ${service.status.value}" }, condition, 20)
 }
