@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="org.jetbrains.plugins.terminal">
+        <localTerminalCustomizer implementation="io.github.sadan4.direnv.integration.DirenvTerminalCustomizer"/>
+    </extensions>
+</idea-plugin>
