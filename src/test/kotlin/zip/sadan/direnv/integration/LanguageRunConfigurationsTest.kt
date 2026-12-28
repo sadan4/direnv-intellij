@@ -5,6 +5,7 @@ import com.goide.execution.GoRunningState
 import com.goide.execution.application.GoApplicationRunConfigurationType
 import com.goide.execution.extension.GoRunConfigurationExtensionsManager
 import com.intellij.execution.configuration.EnvironmentVariablesData
+import com.intellij.execution.configurations.ConfigurationTypeUtil.findConfigurationType
 import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.execution.configurations.PathEnvironmentVariableUtil
 import com.intellij.execution.configurations.RunProfile
@@ -18,6 +19,7 @@ import com.intellij.execution.target.TargetedCommandLineBuilder
 import com.intellij.execution.target.local.LocalTargetEnvironmentRequest
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.replaceService
 import com.intellij.util.EnvironmentUtil
 import com.jetbrains.nodejs.run.NodeJsRunConfiguration
 import com.jetbrains.nodejs.run.NodeJsRunConfigurationType
@@ -30,9 +32,17 @@ import com.jetbrains.python.run.target.HelpersAwareTargetEnvironmentRequest
 import com.jetbrains.python.run.target.PythonCommandLineTargetEnvironmentProvider
 import com.jetbrains.python.run.target.PythonHelpersMappings
 import org.junit.Assume.assumeNotNull
+import org.rust.cargo.project.model.CargoProjectsService
+import org.rust.cargo.runconfig.ConfigurationExtensionContext
+import org.rust.cargo.runconfig.RsRunConfigurationExtensionManager
+import org.rust.cargo.runconfig.command.CargoCommandConfiguration
+import org.rust.cargo.runconfig.command.CargoCommandConfigurationType
 import zip.sadan.direnv.DirenvTestCase
 import java.io.File
+import java.lang.reflect.Proxy
+import java.nio.file.Path
 import java.util.concurrent.TimeUnit
+import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
 /** Goes through the extension points of the language plugins, so this also covers the registration. */
@@ -129,6 +139,55 @@ class LanguageRunConfigurationsTest : DirenvTestCase() {
         assertFalse("HOME" in result)
     }
 
+    fun `test passes the environment to Cargo`() {
+        // like the IDE finds it: in the directory of a toolchain that isn't on the PATH
+        val toolchain = root.resolve("toolchain").createDirectories()
+        val cargo = toolchain.resolve("cargo")
+        cargo.writeText("#!/bin/sh\nexec /usr/bin/env\n")
+        cargo.toFile().setExecutable(true)
+        load(ENVRC)
+
+        fun run(directory: Path, vararg configured: Pair<String, String>): Map<String, String> {
+            val path = toolchain.toString() + File.pathSeparator + EnvironmentUtil.getValue("PATH")
+            val commandLine = GeneralCommandLine(cargo.toString())
+                .withWorkingDirectory(directory)
+                .withEnvironment(mapOf("PATH" to path) + configured)
+            return ApplicationManager.getApplication().executeOnPooledThread<Map<String, String>> {
+                parseEnvironment(commandLine.createProcess())
+            }.let { PlatformTestUtil.waitForFuture(it, 20_000) }
+        }
+
+        val environment = run(root.resolve("toolchain"), "OTHER" to "configured")
+        assertEquals("value", environment["VARIABLE"])
+        assertEquals("configured", environment["OTHER"])
+        assertFalse("HOME" in environment)
+        assertEquals(listOf("$toolchain", "/direnv/bin"), environment.path().take(2))
+
+        assertEquals("/configured", run(root, "PATH" to "/configured")["PATH"])
+        assertEquals("/configured", run(root, "HOME" to "/configured")["HOME"])
+        // not in the project
+        assertFalse("VARIABLE" in run(root.parent))
+    }
+
+    fun `test passes the environment to Rust programs started without Cargo`() {
+        load(ENVRC)
+        replaceCargoProjects()
+        val configuration = findConfigurationType(CargoCommandConfigurationType::class.java).factory
+            .createTemplateConfiguration(project) as CargoCommandConfiguration
+        val commandLine = GeneralCommandLine("target/debug/program").withEnvironment(mapOf(
+            "OTHER" to "configured",
+            "PATH" to "/toolchain" + File.pathSeparator + EnvironmentUtil.getValue("PATH"),
+        ))
+        RsRunConfigurationExtensionManager.getInstance().patchCommandLine(
+            configuration, environment(configuration), commandLine, ConfigurationExtensionContext(),
+        )
+        val environment = commandLine.effectiveEnvironment
+        assertEquals("value", environment["VARIABLE"])
+        assertEquals("configured", environment["OTHER"])
+        assertFalse("HOME" in environment)
+        assertEquals(listOf("/toolchain", "/direnv/bin"), environment.path().take(2))
+    }
+
     private fun pythonConfiguration(environment: Map<String, String>): PythonRunConfiguration {
         val template = PythonConfigurationType.getInstance().factory.createTemplateConfiguration(project)
         return (template as PythonRunConfiguration).apply { envs = environment }
@@ -153,10 +212,25 @@ class LanguageRunConfigurationsTest : DirenvTestCase() {
         val builder = TargetedCommandLineBuilder(target.request)
         builder.setExePath("env")
         execution.envs.forEach { (name, value) -> builder.addEnvironmentVariable(name, value.apply(target)) }
-        val process = target.createProcess(builder.build())
-        return process.inputReader().readLines().filter { '=' in it }
-            .associate { it.substringBefore('=') to it.substringAfter('=') }
+        return parseEnvironment(target.createProcess(builder.build()))
     }
+
+    /** In tests, the Rust plugin looks for an implementation that it doesn't ship. */
+    private fun replaceCargoProjects() {
+        val type = CargoProjectsService::class.java
+        val empty = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, _ ->
+            when (method.returnType) {
+                Collection::class.java -> emptyList<Any>()
+                Boolean::class.java -> false
+                else -> null
+            }
+        }
+        project.replaceService(type, type.cast(empty), testRootDisposable)
+    }
+
+    private fun parseEnvironment(process: Process): Map<String, String> =
+        process.inputReader().readLines().filter { '=' in it }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
 
     private fun environment(profile: RunProfile): ExecutionEnvironment =
         ExecutionEnvironmentBuilder(project, DefaultRunExecutor.getRunExecutorInstance()).runProfile(profile).build()

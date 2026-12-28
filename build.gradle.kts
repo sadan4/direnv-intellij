@@ -29,6 +29,8 @@ dependencies {
         bundledPlugin("NodeJS")
         plugin("PythonCore", "253.28294.334")
         plugin("org.jetbrains.plugins.go", "253.28294.251")
+        plugin("com.jetbrains.rust", "253.28294.352")
+        plugin("com.intellij.nativeDebug", "253.28294.251")
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()
     }
@@ -61,6 +63,9 @@ intellijPlatform {
             create(IntelliJPlatformType.PyCharm, "2026.3")
             // not GoLand 2025.3: the verifier wrongly assumes that it has the Java plugin
             create(IntelliJPlatformType.GoLand, "2026.3")
+            // these bundle the Rust plugin and its debugger
+            create(IntelliJPlatformType.RustRover, "2025.3")
+            create(IntelliJPlatformType.RustRover, "2026.3")
         }
     }
 }

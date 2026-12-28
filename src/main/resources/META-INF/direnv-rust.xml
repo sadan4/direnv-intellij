@@ -1,0 +1,10 @@
+<idea-plugin>
+    <depends optional="true" config-file="direnv-rust-debugger.xml">com.intellij.nativeDebug</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <commandLineEnvCustomizer implementation="zip.sadan.direnv.integration.DirenvCargoCustomizer"/>
+    </extensions>
+    <extensions defaultExtensionNs="org.rust">
+        <runConfigurationExtension implementation="zip.sadan.direnv.integration.DirenvRustRunConfigurationExtension"/>
+    </extensions>
+</idea-plugin>

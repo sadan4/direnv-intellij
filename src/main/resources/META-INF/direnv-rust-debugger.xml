@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="cidr.debugger">
+        <debugProcessConfigurator implementation="zip.sadan.direnv.integration.DirenvRustDebugConfigurator"/>
+    </extensions>
+</idea-plugin>
