@@ -1,0 +1,64 @@
+name: Nightly release
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: nightly
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The nightly tag marks the commit of the last nightly release.
+      - name: Check for changes
+        id: changes
+        run: |
+          released=$(git ls-remote origin refs/tags/nightly | cut -f1)
+          if [ "$released" = "$GITHUB_SHA" ] && [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            echo "No changes since the last nightly release." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v6
+        if: steps.changes.outputs.found
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Ubuntu's package is too old for `direnv status --json`. Without direnv, tests are skipped.
+      - name: Install direnv
+        if: steps.changes.outputs.found
+        run: |
+          go install github.com/direnv/direnv/v2@v2.38.2
+          go env GOPATH | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+      - name: Test and build
+        if: steps.changes.outputs.found
+        run: ./gradlew test buildPlugin "-PversionSuffix=-nightly.$(date -u +%Y%m%d)"
+
+      # Replaces the previous nightly, so its link stays the same and old builds don't pile up.
+      - name: Release
+        if: steps.changes.outputs.found
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view nightly > /dev/null 2>&1; then
+            gh release delete nightly --cleanup-tag --yes
+          fi
+          gh release create nightly build/distributions/*.zip \
+            --target "$GITHUB_SHA" \
+            --title "Nightly $(date -u +%Y-%m-%d)" \
+            --notes "Built from $GITHUB_SHA. To install it, use **Settings | Plugins | ⚙ | Install Plugin from Disk**." \
+            --prerelease

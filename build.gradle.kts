@@ -9,7 +9,8 @@ plugins {
 }
 
 group = "zip.sadan"
-version = "0.1.0"
+// nightly releases add a suffix, see .github/workflows/nightly.yml
+version = "0.1.0" + providers.gradleProperty("versionSuffix").getOrElse("")
 
 repositories {
     mavenCentral()
